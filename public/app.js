@@ -7,6 +7,8 @@ let results = [];
 let modalBlobUrl = null;
 let historyThumbUrls = [];
 let activeModalIndex = -1; // which result cell is open in the modal
+let historyItems = [];     // flat list for history navigation
+let activeHistoryIndex = -1;
 
 // ── Style Presets ──────────────────────────────────────────────────────────
 const STYLE_PRESETS = [
@@ -400,12 +402,19 @@ function getNavigableIndices() {
 
 function updateIndicator() {
   const indicator = $('modalIndicator');
-  if (modalMode !== 'compare') { indicator.classList.add('hidden'); return; }
-  const nav = getNavigableIndices();
-  const pos = nav.indexOf(activeModalIndex);
-  if (pos < 0 || nav.length <= 1) { indicator.classList.add('hidden'); return; }
-  indicator.textContent = `${pos + 1} / ${nav.length}`;
-  indicator.classList.remove('hidden');
+  if (modalMode === 'compare') {
+    const nav = getNavigableIndices();
+    const pos = nav.indexOf(activeModalIndex);
+    if (pos < 0 || nav.length <= 1) { indicator.classList.add('hidden'); return; }
+    indicator.textContent = `${pos + 1} / ${nav.length}`;
+    indicator.classList.remove('hidden');
+  } else if (modalMode === 'history') {
+    if (historyItems.length <= 1) { indicator.classList.add('hidden'); return; }
+    indicator.textContent = `${activeHistoryIndex + 1} / ${historyItems.length}`;
+    indicator.classList.remove('hidden');
+  } else {
+    indicator.classList.add('hidden');
+  }
 }
 
 function openSimpleModal(src, fileName) {
@@ -453,14 +462,41 @@ function openCompareModal(index) {
 }
 
 function navigateModal(dir) {
-  if (modalMode !== 'compare') return;
-  const nav = getNavigableIndices();
-  const pos = nav.indexOf(activeModalIndex);
-  if (pos < 0) return;
-  const next = pos + dir;
-  if (next < 0 || next >= nav.length) return;
-  closeModal();
-  openCompareModal(nav[next]);
+  if (modalMode === 'compare') {
+    const nav = getNavigableIndices();
+    const pos = nav.indexOf(activeModalIndex);
+    if (pos < 0) return;
+    const next = pos + dir;
+    if (next < 0 || next >= nav.length) return;
+    closeModal();
+    openCompareModal(nav[next]);
+  } else if (modalMode === 'history') {
+    const next = activeHistoryIndex + dir;
+    if (next < 0 || next >= historyItems.length) return;
+    closeModal();
+    openHistoryModal(next);
+  }
+}
+
+function openHistoryModal(index) {
+  const item = historyItems[index];
+  if (!item) return;
+
+  activeHistoryIndex = index;
+  activeModalIndex = -1;
+  modalMode = 'history';
+
+  if (modalBlobUrl) URL.revokeObjectURL(modalBlobUrl);
+  modalBlobUrl = URL.createObjectURL(item.blob);
+
+  $('modalImage').src = modalBlobUrl;
+  $('modalImage').classList.remove('hidden');
+  $('modalCompare').classList.add('hidden');
+  $('modalRegen').classList.add('hidden');
+  $('regenBtn').classList.add('hidden');
+  updateIndicator();
+
+  $('imageModal').classList.remove('hidden');
 }
 
 function openModalFromBlob(blob, fileName) {
@@ -475,6 +511,7 @@ function closeModal() {
   $('modalOriginal').src = '';
   $('modalCartoon').src = '';
   activeModalIndex = -1;
+  activeHistoryIndex = -1;
   modalMode = 'none';
   if (modalBlobUrl) {
     URL.revokeObjectURL(modalBlobUrl);
@@ -519,6 +556,7 @@ async function renderHistory() {
 
   try {
     const items = await getAllHistory();
+    historyItems = items;
     const section = $('historySection');
 
     if (!items.length) {
@@ -533,6 +571,7 @@ async function renderHistory() {
     timeline.innerHTML = '';
 
     const groups = groupByDate(items);
+    let flatIndex = 0;
 
     groups.forEach((group) => {
       const groupEl = document.createElement('div');
@@ -564,7 +603,8 @@ async function renderHistory() {
           </div>
         `;
 
-        cell.addEventListener('click', () => openModalFromBlob(item.blob, item.fileName));
+        const idx = flatIndex++;
+        cell.addEventListener('click', () => openHistoryModal(idx));
         grid.appendChild(cell);
       });
 
@@ -628,7 +668,7 @@ document.addEventListener('keydown', (e) => {
   const THRESHOLD = 60;
 
   body.addEventListener('touchstart', (e) => {
-    if (modalMode !== 'compare') return;
+    if (modalMode !== 'compare' && modalMode !== 'history') return;
     if (e.target.closest('.modal-regen, .style-tag, #regenBtn, #regenPrompt')) return;
     const t = e.touches[0];
     startX = t.clientX;

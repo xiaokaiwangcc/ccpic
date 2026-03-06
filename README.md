@@ -37,6 +37,16 @@ npm start
 
 浏览器打开 `http://localhost:3000`，上传图片即可。
 
+## Docker 部署
+
+确保已配置 `.env`（参考上方「配置环境变量」），然后执行：
+
+```bash
+docker compose up -d --build
+```
+
+服务监听 3000 端口，访问 `http://localhost:3000`。
+
 ## 项目结构
 
 ```
