@@ -1,0 +1,9 @@
+node_modules
+temp
+.env
+.git
+.gitignore
+*.md
+.dockerignore
+Dockerfile
+docker-compose.yml

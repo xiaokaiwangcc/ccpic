@@ -1,0 +1,14 @@
+services:
+  ccpic:
+    build: .
+    container_name: ccpic
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - ccpic-temp:/app/temp
+
+volumes:
+  ccpic-temp:

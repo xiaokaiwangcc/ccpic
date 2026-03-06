@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图片卡通化</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="logo">
+        <span>图片卡通化</span>
+      </div>
+      <p class="subtitle">上传照片，AI 自动转换为吉卜力风格卡通画，最多 9 张</p>
+    </header>
+
+    <main class="main">
+
+      <!-- ① 上传区 -->
+      <section class="card" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <p class="drop-title">拖拽图片到此处</p>
+          <p class="drop-hint">或点击下方按钮选择图片</p>
+          <p class="drop-types">支持 <code>.JPG</code> <code>.PNG</code> <code>.HEIC</code>，最多 9 张</p>
+          <button class="btn btn-primary" id="selectBtn">选择图片</button>
+          <input type="file" id="fileInput" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp" hidden>
+        </div>
+
+        <div id="filePreview" style="display:none">
+          <div class="grid" id="previewGrid"></div>
+          <div class="preview-bar">
+            <span class="file-count" id="fileCount">已选 0/9 张</span>
+            <div class="action-row">
+              <button class="btn btn-secondary" id="resetBtn">重新选择</button>
+              <button class="btn btn-primary" id="convertBtn">开始卡通化</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 处理 + 结果（合并视图） -->
+      <section class="card hidden" id="workSection">
+        <div class="status-bar" id="statusBar">
+          <div class="spinner-sm"></div>
+          <span id="statusText">正在处理...</span>
+        </div>
+        <div class="grid" id="workGrid"></div>
+        <div class="done-actions" id="doneActions" style="display:none">
+          <button class="btn btn-success" id="downloadAllBtn">全部下载</button>
+          <button class="btn btn-secondary" id="newBtn">处理另一批</button>
+        </div>
+      </section>
+
+      <!-- ③ 错误 -->
+      <section class="card hidden" id="errorSection">
+        <div class="error-wrap">
+          <h2 class="error-title">处理失败</h2>
+          <p class="error-msg" id="errorMsg">未知错误</p>
+          <button class="btn btn-primary" id="retryBtn">重试</button>
+        </div>
+      </section>
+
+      <!-- ④ 历史记录 -->
+      <section class="card" id="historySection" style="display:none">
+        <div class="section-header">
+          <h3>历史记录 <span class="badge" id="historyCount">0</span></h3>
+          <button class="btn btn-text" id="clearHistoryBtn">清空</button>
+        </div>
+        <div id="historyTimeline"></div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <p>AI 由 <strong>豆包 SeedDream</strong> 提供</p>
+    </footer>
+  </div>
+
+  <!-- 图片预览弹窗 -->
+  <div class="modal hidden" id="imageModal">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-body" id="modalBody">
+
+      <!-- 单图模式（历史记录） -->
+      <img id="modalImage" class="hidden" src="" alt="预览">
+
+      <!-- 对比模式（处理结果） -->
+      <div class="modal-compare hidden" id="modalCompare">
+        <div class="compare-side" id="compareOriginal">
+          <img id="modalOriginal" src="" alt="原图">
+          <span class="compare-tag">原图</span>
+        </div>
+        <div class="compare-side" id="compareCartoon">
+          <img id="modalCartoon" src="" alt="卡通">
+          <span class="compare-tag">卡通</span>
+        </div>
+        <span class="compare-hint" id="compareHint">长按查看原图</span>
+      </div>
+
+      <!-- 页码指示器 -->
+      <span class="modal-indicator hidden" id="modalIndicator">1 / 9</span>
+
+      <!-- 重新生成（仅对比模式） -->
+      <button class="btn btn-primary hidden" id="regenBtn">重新生成</button>
+
+      <!-- 风格 + 提示词（仅对比模式） -->
+      <div class="modal-regen hidden" id="modalRegen">
+        <div class="regen-styles" id="regenStyles"></div>
+        <textarea id="regenPrompt" rows="2" placeholder="输入你想要的风格描述..."></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
